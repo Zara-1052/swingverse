@@ -222,6 +222,7 @@ export default defineConfig(({command,mode})=>{
   if(command!=='build')throw Error('Use npm run dev or npm run preview to serve through the Worker.')
   if(!Object.hasOwn(outputs,mode))throw Error('Unknown build mode: '+mode)
   const target=outputs[mode]
+  let buildDirectory
   // The capture build adds a deterministic ?proof clock for replays and tests.
   const capture=target==='capture'
   const solo=process.env.SOLO==='on'
@@ -303,11 +304,12 @@ export default defineConfig(({command,mode})=>{
       // the page, the scene and its own routes. Every file written must be
       // one it may send so, or one kept behind the Worker.
       name:'headers',
+      configResolved(config){buildDirectory=config.build.outDir},
       writeBundle({dir:out}){
         writeFileSync(out+'/_headers',headersFile())
       },
       closeBundle(){
-        const out='out/'+target,stray=[]
+        const out=buildDirectory,stray=[]
         const walk=dir=>{for(const entry of readdirSync(out+dir,{withFileTypes:true})){
           if(entry.isDirectory())walk(dir+'/'+entry.name)
           else if(!uploadable(dir+'/'+entry.name))stray.push(dir+'/'+entry.name)

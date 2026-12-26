@@ -113,6 +113,8 @@ export function walks(low,shapes){
     const length=Math.hypot(x-a,z-b)
     const count=Math.max(3,Math.round(length/(low?spacing*1.7:spacing)))
     const g=walkway(x,z,(a-x)/length,(b-z)/length,length,count)
+    // Leave short station platforms and narrow footbridges to the crowd.
+    g.roadside=!room && length>52 && !wet(...g.center)
     for(const e of g.edges){
       if(room)e.room=room
       // A stationary pair needs space beside the moving stream.
@@ -362,7 +364,8 @@ export function life(ctx){
   // People and vehicles cross the deck. Ground physics stays independent
   // so players can also follow the promenade beneath Princes Bridge.
   const streets=Object.create(ctx,{elevation:{value:elevation}})
-  sidewalk(Object.create(ctx,{elevation:{value:(x,z)=>elevation(x,z)+pedestrianRise(x,z)}}))
+  ctx.walkElevation=(x,z)=>elevation(x,z)+pedestrianRise(x,z)
+  sidewalk(ctx)
   const lights=optics()
   signalLights(lights,posts)
   const cars=fleet(streets,[],lights)

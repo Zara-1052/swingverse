@@ -42,6 +42,16 @@ function pack(numbers,{city='s',format=1,spoil=false,extra=[]}={}){
   return format+city+'.'+text
 }
 
+test('a course checkpoint cannot go underground on Melbourne’s raised streets',async()=>{
+  const {stationGround}=await import('../src/melbourne/stationCuts.js')
+  const {edges}=await import('../src/melbourne/bounds.js')
+  const ctx={edges,shapes:[],elevation:stationGround}
+  const x=-400,z=-992
+  const here=world(ctx,{geo:geometry(ctx,new Vector3(x,40,z))})
+  assert.equal(here.orb({x,y:-18,z}),'low')
+  assert.equal(here.orb({x,y:-19.2+stationGround(x,z)+2,z}),null)
+})
+
 test('a course goes into a link and comes back the same',()=>{
   const made=line(8)
   const code=encode(made)

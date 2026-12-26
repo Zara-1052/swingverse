@@ -52,7 +52,8 @@ const executablePath=process.env.CHROME||(existsSync(cache)&&readdirSync(cache)
   .filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse()
   .map(n=>join(cache,n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync))||undefined
 const browser=await chromium.launch({executablePath,
-  args:['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
+  args:process.env.SWING_GPU==='metal' ? ['--enable-gpu','--use-angle=metal'] :
+    ['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css',
   '.woff':'font/woff','.woff2':'font/woff2','.mp3':'audio/mpeg'}
 const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))

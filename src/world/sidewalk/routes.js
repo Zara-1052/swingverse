@@ -478,6 +478,7 @@ function populate(g,crossing) {
 // cell as districts() makes them, with its faces in order round it (edges).
 export function routes(ctx,players,outside) {
   const map=ctx.mapBlocks,grid=map?null:districts(ctx,players),resident=new Set()
+  const elevation=ctx.walkElevation??ctx.elevation
   const guests=ctx.sidewalkGuests??=[],visitors=[],nearby=[]
   const frustum=new Frustum(),matrix=new Matrix4(),person=new Sphere(),list=[]
   const most=ctx.low?91:128
@@ -489,10 +490,10 @@ export function routes(ctx,players,outside) {
   // Only inspect loops the camera has already brought into play. A local
   // replay can ask for one particular block before its first frame.
   ctx.visibleWalks=visit=>{
-    for(const g of resident)if(g.frame===frame&&!g.skip&&(!map||g.S.street!=null))visit(g)
+    for(const g of resident)if(g.frame===frame&&!g.skip&&(!map||g.S.street!=null||g.roadside))visit(g)
   }
   ctx.replayWalk=(x,z)=>{
-    const g=map?map.near(x,z,2).find(b=>b.edges.some(e=>e.x===x&&e.z===z&&e.street!=null))
+    const g=map?map.near(x,z,2).find(b=>b.edges.some(e=>e.x===x&&e.z===z&&(e.street!=null||b.roadside)))
       :grid.get(key(column(x),row(z)))
     if(!g||g.skip)return
     if(!g.people){
@@ -512,7 +513,7 @@ export function routes(ctx,players,outside) {
     for(const a of g.people){
       if(a.route)place(a,t)
       else if(a.anchor){a.x=a.anchor.x;a.z=a.anchor.z}
-      if(ctx.elevation)a.y=walkY+ctx.elevation(a.x,a.z)
+      if(elevation)a.y=walkY+elevation(a.x,a.z)
       mingle(a,player,dt,reset||a.lastFrame!==frame-1,nearby)
       a.lastFrame=frame
     }

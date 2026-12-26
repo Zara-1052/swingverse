@@ -440,8 +440,9 @@ export function maker(host) {
       pos.addScaledVector(v,-dt)
       v.x = v.z = 0
     }
-    if (pos.y < STREET || pos.y > HIGHEST) {
-      pos.y = Math.max(STREET,Math.min(HIGHEST,pos.y))
+    const street=STREET+Math.max(0,ctx.elevation?.(pos.x,pos.z)??0)
+    if (pos.y < street || pos.y > HIGHEST) {
+      pos.y = Math.max(street,Math.min(HIGHEST,pos.y))
       v.y = 0
     }
     // The figure faces the way the view looks and leans into its flight

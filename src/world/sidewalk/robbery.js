@@ -1,7 +1,6 @@
 // src/world/sidewalk/robbery.js
 import {Mesh,MeshBasicMaterial,Vector3} from 'three'
 import {Batch} from '../batch.js'
-import {walkY} from '../street/map.js'
 import {tau} from './pattern.js'
 
 // One rigid satchel, with the handles centred on the hand. The short
@@ -71,7 +70,7 @@ export function robberyProps(scene,actor){
   }
   const bag=mesh(satchel(),'satchel'),wrap=mesh(binding(),'web'),fan=mesh(anchors(),'pin')
   const up=new Vector3(0,1,0),grip=new Vector3()
-  let fall,gravity,bind
+  let fall,gravity,bind,ground
 
   actor.afterPose=(a,t,bones,feet)=>{
     if(!a.carry)return
@@ -88,6 +87,7 @@ export function robberyProps(scene,actor){
     bag.rotation.set(0,actor.yaw,0,'YXZ')
   }
   function drop(){
+    ground=actor.y
     fall=.001
     gravity=1
   }
@@ -99,7 +99,7 @@ export function robberyProps(scene,actor){
       fall+=dt
       gravity-=dt*13
       bag.rotation.z=Math.min(1.54,fall*3.7)
-      const floor=walkY+.45*Math.cos(bag.rotation.z)+.132*Math.sin(bag.rotation.z)
+      const floor=ground+.45*Math.cos(bag.rotation.z)+.132*Math.sin(bag.rotation.z)
       bag.position.y+=dt*gravity
       if(bag.position.y<floor){
         bag.position.y=floor

@@ -1,6 +1,14 @@
 # swingverse
 
-**[Play it in your browser: swingverse.app](https://swingverse.app/)**
+**[Play the four-city edition](https://swingverse.zalibhai.com/)** · [Original game](https://swingverse.app/)
+
+Select the city name in the upper right and choose a main course. Each map opens in free roam. Press **Y** to race. The browser remembers the city you last visited.
+
+- [Melbourne CBD](https://swingverse.zalibhai.com/?map=melbourne) starts on Rialto. Follow the Collins Street course or look for the trams and the Yarra. [Melbourne contribution](https://github.com/earthtojake/swingverse/pull/133) and [survey credits](tools/melbourne/README.md).
+- [Hong Kong](https://swingverse.zalibhai.com/?map=hongkong) starts on Two IFC. Try the Central Loop or explore the harbour at night. [Hong Kong contribution](https://github.com/earthtojake/swingverse/pull/149). Map data from the Lands Department and Transport Department, HKSAR Government (CSDI).
+- [Manhattan](https://swingverse.zalibhai.com/?map=manhattan) and [Sunset City](https://swingverse.zalibhai.com/?map=sunset) retain the New York getaway routes. The two new cities have no Brooklyn Bridge chase.
+
+This personal branch also includes the [character export fixes](https://github.com/earthtojake/swingverse/pull/152). The deployed character uses the existing local pack.
 
 An open-world, third-person rope-swinging game in a painterly Brooklyn at dusk. Swing between towers, dive down avenues, climb walls, ride the trains, ferries and aerial tram, and race the clock from the summit through checkpoints of light, round the city and across the bridge. The whole city is built in code and painted by custom shaders in Three.js.
 

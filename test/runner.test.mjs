@@ -32,6 +32,19 @@ function setup(options={}){
   return {ctx,camera,npc,motor,render,advance}
 }
 
+test('the runner, witness and dropped bag stay on a raised pavement',()=>{
+  const walkElevation=(x,z)=>7+.05*z
+  const {npc,camera,ctx,advance}=setup({walkElevation})
+  assert(npc.start(camera,true))
+  advance(25)
+  for(const a of ctx.streetActors)assert(Math.abs(a.y-walkY-walkElevation(a.x,a.z))<.001)
+  const floor=npc.p.y-1
+  npc.snare()
+  advance(55)
+  const bag=ctx.scene.getObjectByName('Robbery · satchel')
+  assert(bag.position.y>floor && bag.position.y<floor+.2)
+})
+
 test('the Sunset replay starts on the actual loop, visible before the first frame',()=>{
   const {ctx,camera,npc,render,advance}=setup({borough:true,crossing:true})
   assert.ok(npc.start(camera,true))

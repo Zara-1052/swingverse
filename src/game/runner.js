@@ -6,7 +6,8 @@ import {cast,palette} from '../world/sidewalk/wardrobe.js'
 import {robberyProps} from '../world/sidewalk/robbery.js'
 
 const {clamp}=MathUtils
-const chest=walkY+1, pace=5.8
+const pace=5.8
+const pavement=(ctx,x,z)=>walkY+(ctx.walkElevation?.(x,z)??0)
 const wrap=(distance,length)=>(distance%length+length)%length
 const walkOf=g=>g?.people?.find(a=>a.route?.clearance!==undefined)?.route
 
@@ -17,7 +18,7 @@ function demoFace(ctx){
   const [x,,z]=ctx.summit.position
   let best,score=Infinity
   for(const g of ctx.mapBlocks.near(x,z,180))for(const e of g.edges){
-    if(e.street==null||e.length<52||e.room<2.6)continue
+    if((e.street==null&&!g.roadside)||e.length<52||e.room<2.6)continue
     const d=Math.hypot(e.x+77.62,e.z-69.55)
     if(d<score){score=d;best=e}
   }
@@ -30,7 +31,8 @@ export function runnerStart(ctx){
   const {x,z,yaw}=face,c=Math.cos(yaw),s=Math.sin(yaw)
   const heading=yaw+Math.PI/2
   // Lead the runner into the shoulder reticle, clear of the player's back.
-  return {position:[x-20*c+1.8*s,walkY+.02,z+20*s+1.8*c],
+  const px=x-20*c+1.8*s,pz=z+20*s+1.8*c
+  return {position:[px,pavement(ctx,px,pz)+.02,pz],
     heading,view:{yaw:heading-Math.PI+.26,pitch:.017,zoom:5.1}}
 }
 
@@ -62,14 +64,16 @@ export function runner(ctx,motor,partner=false){
   // Check body clearance even on streamed tiles whose benches and
   // street furniture weren't known when the block was first laid out.
   function clear(x,z,r=.31){
-    for(const s of geo.query(x-r,z-r,x+r,z+r,nearby,walkY+.22,walkY+1.78)){
+    const y=pavement(ctx,x,z)
+    for(const s of geo.query(x-r,z-r,x+r,z+r,nearby,y+.22,y+1.78)){
       if(s.player&&geo.overlap(s,x,z,r))return false
     }
     return true
   }
   function space(g,x,z){
     if(!clear(x,z))return false
-    for(const a of g.people)if(Math.abs(a.y-walkY)<1&&(a.x-x)**2+(a.z-z)**2<.94)return false
+    const y=pavement(ctx,x,z)
+    for(const a of g.people)if(Math.abs(a.y-y)<1&&(a.x-x)**2+(a.z-z)**2<.94)return false
     return true
   }
 
@@ -84,6 +88,7 @@ export function runner(ctx,motor,partner=false){
       for(let m=0;m<length;m+=face?1:8){
         sampleWalk(lane,m)
         const {x,z,nx,nz}=lane
+        const chest=pavement(ctx,x,z)+1
         point.set(x,chest,z).sub(eye)
         const range=point.length(),depth=point.dot(aim)
         if(!face&&(range<39||range>114||depth<range*.69))continue
@@ -104,6 +109,7 @@ export function runner(ctx,motor,partner=false){
         metres=m
         lane.dir=dir
         witness.x=wx
+        witness.y=pavement(ctx,wx,wz)
         witness.z=wz
         witness.yaw=Math.atan2(x-wx,z-wz)
       }
@@ -132,7 +138,7 @@ export function runner(ctx,motor,partner=false){
       metres=wrap(lead.offset+gap*lane.dir,lane.route.length)
       sampleWalk(lane,metres)
       const {x,z}=lane
-      if(!space(block,x,z)||geo.occluded(camera.position,point.set(x,chest,z)))continue
+      if(!space(block,x,z)||geo.occluded(camera.position,point.set(x,pavement(ctx,x,z)+1,z)))continue
       sampleWalk(lane,wrap(metres+lane.dir*5,lane.route.length))
       if(!clear(lane.x,lane.z))continue
       ctx.streetActors.push(suspect)
@@ -145,7 +151,7 @@ export function runner(ctx,motor,partner=false){
 
   function begin(){
     sampleWalk(lane,metres)
-    p.set(lane.x,chest,lane.z)
+    p.set(lane.x,pavement(ctx,lane.x,lane.z)+1,lane.z)
     v.set(lane.nz,0,-lane.nx).multiplyScalar(lane.dir*pace)
     age=travel=shift=stuck=sprint=tangle=finish=lean=0
     feint=-1
@@ -154,7 +160,7 @@ export function runner(ctx,motor,partner=false){
     state.startBlock=block
     state.offset=metres
     state.direction=lane.dir
-    Object.assign(suspect,{x:p.x,z:p.z,y:walkY,yaw:lane.yaw,role:'jog',carry:true,
+    Object.assign(suspect,{x:p.x,z:p.z,y:p.y-1,yaw:lane.yaw,role:'jog',carry:true,
       push:0,glance:0,stagger:0,phase:0,bound:false,struggle:0})
     state.active=true
     props.start()
@@ -210,14 +216,14 @@ export function runner(ctx,motor,partner=false){
     }
     metres=m
     shift=next
-    p.set(x,chest,z)
+    p.set(x,pavement(ctx,x,z)+1,z)
     return true
   }
 
   function run(dt){
     const dx=position.x-p.x,dz=position.z-p.z
     const ahead=(dx*lane.nz-dz*lane.nx)*lane.dir
-    const close=dx*dx+dz*dz<3.5**2&&Math.abs(position.y-walkY)<1.8&&ahead>0
+    const close=dx*dx+dz*dz<3.5**2&&Math.abs(position.y-suspect.y)<1.8&&ahead>0
     if(feint<0&&close)feint=0
     let offset=0
     if(feint>=0&&feint<.9){
@@ -235,7 +241,7 @@ export function runner(ctx,motor,partner=false){
     // Look ahead in this one block and pass on the side with room.
     if(block.people)for(const a of block.people){
       const x=a.x-lane.x,z=a.z-lane.z
-      if(Math.abs(x)>2||Math.abs(z)>2||Math.abs(a.y-walkY)>1)continue
+      if(Math.abs(x)>2||Math.abs(z)>2||Math.abs(a.y-suspect.y)>1)continue
       const front=(x*lane.nz-z*lane.nx)*lane.dir,side=x*lane.nx+z*lane.nz
       if(front<-.5||front>2||Math.abs(side-shift)>.69)continue
       offset=side-lane.inner>lane.outer-side?side-.74:side+.74

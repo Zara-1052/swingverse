@@ -380,7 +380,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     `<button type="button" class="build" data-act="make">${icon('brick')}<span>Course Builder</span></button></div>`+
     `<div class="courses" role="menu" aria-label="Courses"><h3>Main courses</h3>${cities.map(c=>
       `<button type="button" class="row" role="menuitemradio" data-city="${c.name}" aria-checked="false">`+
-      `<span class="rank">★</span><span class="what"><span class="name"></span><span class="by">Default</span></span>`+
+      `<span class="rank">★</span><span class="what"><span class="name"></span><span class="by">${c.course}</span></span>`+
       `<span class="done"></span></button>`).join('')}<div class="community"><h3>Community courses</h3><p class="note">Loading…</p></div></div>`
   node.innerHTML = head('map-title','Map')+body
   for (const c of cities) node.querySelector(`[data-city="${c.name}"] .name`).textContent = c.label
