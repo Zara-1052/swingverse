@@ -8,6 +8,7 @@ import { check, reasons, tidy, longest } from '../routes/names.js'
 import { cityName } from '../../map.js'
 import { glyphs } from './maker.js'
 import { NAME, DAILY } from './net.js'
+import { solo } from '../multiplayer.js'
 import './card.css'
 
 const kbd = k => '<kbd>'+k+'</kbd>'
@@ -55,14 +56,15 @@ export function finishCard(acts) {
       // Nothing on a first finish; after that, how it stands to the best.
       const before = result.previous?.at(-1)
       const best = !before ? '' : result.record ? 'New best, from '+time(before) : 'Best '+time(before)
+      const canPublish = own && !solo
       node.innerHTML = `<article>
         <header><h2>${own ? 'Cleared' : 'Finish'}<small>${own ? 'Your course' : 'Player course'} · ${where}</small></h2></header>
         <div class="clock"><time>${time(result.time)}</time></div>
-        <p class="line">${own ? 'Publish it, with your best time first on its board.' : best}</p>
-        ${own && best ? `<p class="line small">${best}</p>` : ''}
+        <p class="line">${canPublish ? 'Publish it, with your best time first on its board.' : best}</p>
+        ${canPublish && best ? `<p class="line small">${best}</p>` : ''}
         <footer>${own ? `
-          <button type="button" data-act="publish" class="main">${glyphs.share}<span>Publish</span></button>
-          <button type="button" data-act="retry">${glyphs.undo}<span>Try again</span>${kbd('R')}</button>
+          ${canPublish ? `<button type="button" data-act="publish" class="main">${glyphs.share}<span>Publish</span></button>` : ''}
+          <button type="button" data-act="retry"${solo ? ' class="main"' : ''}>${glyphs.undo}<span>Try again</span>${kbd('R')}</button>
           <button type="button" data-act="edit">${glyphs.move}<span>Back to editing</span>${kbd('Esc')}</button>` : `
           <button type="button" data-act="retry" class="main">${glyphs.undo}<span>Retry</span>${kbd('R')}</button>
           <button type="button" data-act="own">${glyphs.place}<span>Make your own</span></button>

@@ -4,6 +4,7 @@
 // with its maker's own run through it as that board's first time. Nothing
 // is sent until a player opens the list, tries a course of their own or
 // presses Publish.
+import { solo } from '../multiplayer.js'
 
 // A course's name: the board's checks (routes/names.js), with room for this
 // many letters. One browser publishes at most DAILY courses a day, which is
@@ -15,6 +16,7 @@ export const routeOf = id => 'c-'+id
 export const idOf = route => /^c-([0-9a-z]{8})$/.exec(route ?? '')?.[1] ?? null
 
 async function call(path,body) {
+  if (solo) return {status:204,data:null}
   const control = new AbortController()
   const timer = setTimeout(()=>control.abort(),15000)
   try {

@@ -122,7 +122,7 @@ function loop(edges,sign,seed){
 }
 
 function place(a,t){
-  const {path,length}=a.route
+  const {length}=a.route
   const distance=t*a.speed+a.offset+.739*sin(a.seed+t*.173)+.46*sin(a.seed*2+t*.131)
   a.phase=distance/(a.stride*a.scale)+a.seed
   a.phase-=Math.floor(a.phase)
@@ -130,6 +130,13 @@ function place(a,t){
   if(target<0)target+=length
   if(a.dir<0)target=length-target
   if(target>=length)target-=length
+  sampleWalk(a,target)
+}
+
+// A runner can stop, change speed and be pulled back along the same
+// pavement. Sample by metres travelled rather than by the crowd's clock.
+export function sampleWalk(a,target){
+  const {path,length}=a.route
   let start=0,end=path.length/step
   while(end-start>1){
     const mid=(start+end)>>1
@@ -365,7 +372,8 @@ function block(edges,random,k,j,skip){
   for(let i=0;i<pairs;i++){
     const e=edges[next()%edges.length]
     const end=random()>.5?1:-1
-    const v=island?3.932:3.103
+    const v=e.talkOffset??(island?3.932:3.103)
+    if(v<1.6)continue
     for(const u of [22.34,8.09,18.72,2.853,25.63,31.57]){
       if(u>e.length*.5-.81||!clear(e,u*end,v,1.34)||bounds(e,u*end)[0]>.943)continue
       anchor(e,u*end-.581,v-.007,1.865,[9,11,0,4][next()],'talk',1)
@@ -470,6 +478,7 @@ function populate(g,crossing) {
 // cell as districts() makes them, with its faces in order round it (edges).
 export function routes(ctx,players,outside) {
   const map=ctx.mapBlocks,grid=map?null:districts(ctx,players),resident=new Set()
+  const elevation=ctx.walkElevation??ctx.elevation
   const guests=ctx.sidewalkGuests??=[],visitors=[],nearby=[]
   const frustum=new Frustum(),matrix=new Matrix4(),person=new Sphere(),list=[]
   const most=ctx.low?91:128
@@ -478,6 +487,21 @@ export function routes(ctx,players,outside) {
   const sun=ctx.u?.sun?.value
   let frame=0
   person.radius=1.21
+  // Only inspect loops the camera has already brought into play. A local
+  // replay can ask for one particular block before its first frame.
+  ctx.visibleWalks=visit=>{
+    for(const g of resident)if(g.frame===frame&&!g.skip&&(!map||g.S.street!=null||g.roadside))visit(g)
+  }
+  ctx.replayWalk=(x,z)=>{
+    const g=map?map.near(x,z,2).find(b=>b.edges.some(e=>e.x===x&&e.z===z&&(e.street!=null||b.roadside)))
+      :grid.get(key(column(x),row(z)))
+    if(!g||g.skip)return
+    if(!g.people){
+      g.people=populate(g,ctx.crossing===true)
+      resident.add(g)
+    }
+    return g
+  }
   // One block in view: its people placed, and those in sight listed.
   function stroll(g,t,dt,pos,player,reset,sunset){
     if(!g.people){
@@ -489,6 +513,7 @@ export function routes(ctx,players,outside) {
     for(const a of g.people){
       if(a.route)place(a,t)
       else if(a.anchor){a.x=a.anchor.x;a.z=a.anchor.z}
+      if(elevation)a.y=walkY+elevation(a.x,a.z)
       mingle(a,player,dt,reset||a.lastFrame!==frame-1,nearby)
       a.lastFrame=frame
     }
@@ -542,15 +567,17 @@ export function routes(ctx,players,outside) {
         resident.delete(g)
       }
     }
-    if(guests.length){
+    if(guests.length||ctx.streetActors?.length){
       visitors.length=0
       for(const visit of guests)visit(t,dt,camera,player,visitors)
+      if(ctx.streetActors)for(const a of ctx.streetActors)visitors.push(a)
       person.radius=1.41
       for(const a of visitors){
         person.center.set(a.x,a.y+.9,a.z)
         a.distance=person.center.distanceToSquared(pos)
-        if(a.distance>far||!frustum.intersectsSphere(person))continue
-        a.coverage=visibility(a,pos,player)*(a.alpha??1)*smooth((far-a.distance)/(far*.247))
+        const limit=a.incident?Math.max(far,132**2):far
+        if(a.distance>limit||!frustum.intersectsSphere(person))continue
+        a.coverage=visibility(a,pos,player)*(a.alpha??1)*smooth((limit-a.distance)/(limit*.247))
         if(a.coverage>.001)list.push(a)
       }
       person.radius=1.21

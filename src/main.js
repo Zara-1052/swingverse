@@ -10,7 +10,7 @@ import {outfitPanel} from './game/input/outfits.js'
 import {createSound} from './sound.js'
 import {cameraAssist} from './game/input/assist.js'
 import {lookSettings} from './game/input/sense.js'
-import {multiplayer} from './game/multiplayer.js'
+import {multiplayer,solo} from './game/multiplayer.js'
 import {haptics} from './game/input/haptics.js'
 import {study} from './study.js'
 import {playStats} from './game/stats.js'
@@ -49,6 +49,8 @@ const message=document.getElementById('dawn-message')
 const percent=document.getElementById('dawn-percent')
 const stageLine=document.getElementById('dawn-stage')
 const params=new URLSearchParams(location.search)
+const demo=params.get('encounter')
+const practice=demo==='runner'||demo==='pair'||demo==='car'
 const proof=__CAPTURE__&&params.has('proof')
 // The capture target can also run the real loop and menus, to test them step by step.
 const live=proof&&params.has('live')
@@ -65,7 +67,7 @@ const online=multiplayer()
 // A friend's room, from an invite's link (#room=manhattan-2, crowd/rooms.js),
 // joined when the crowd is: the link leaves the address at once, so a
 // reload or a link copied from here is the page's own.
-let invite=invited(location.hash,cities.map(c=>c.name))
+let invite=solo?null:invited(location.hash,cities.map(c=>c.name))
 if(invite?.city!==mapName)invite=null
 if(invite)history.replaceState(history.state,'',location.pathname+location.search)
 // Whether a page in this tab lost its graphics, or died, with the crowd on
@@ -95,7 +97,8 @@ const early=island&&earlyMode(params.get('early'),proof)
 // early, the island's workers start as soon as it has come, to be ready for
 // its build.
 const islandModule=island?import('./island/index.js').then(m=>{if(early)m.hire(low);return m}):null
-const builder=island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
+const builder=mapName==='melbourne' ? import('./melbourne/index.js').then(m=>m.city) :
+  island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
 
 function progress(value){
   const v=Math.max(Number(dial.getAttribute('aria-valuenow')),Math.round(value*100))
@@ -202,6 +205,7 @@ function join(who){
 // The fastest finish this browser knows of: its own best splits, or its
 // best on the boards, in hundredths.
 function fastest(){
+  if(solo)return savedBest()?.at(-1)??null
   const times=[savedBest()?.at(-1),ownBest()].filter(t=>t>0)
   return times.length?Math.min(...times):null
 }
@@ -225,9 +229,16 @@ function realtime(ctx,game,wardrobe){
   const looking=()=>lookOf(wardrobe)
   const stats=playStats(looking)
   const {state,race}=game
+  game.encounter.street.cue=(event,p)=>{
+    if (event==='clear') sound.effect((bell,out)=>chime(bell,out,2,true))
+    else sound.effect((bell,out)=>alarm(bell,out,p.clone().project(ctx.camera).x))
+  }
   // Jelly Games' card (jelly/), in a build that has it, once loaded, and the
   // seconds of play on this visit, which it asks for.
   let jelly=null,played=0
+  // Restart repeats the selected start. Leaving a gate behind or closing
+  // a results card lets you roam now without losing the race retry.
+  let freeStart=race.roaming
   // One record per race attempt, beside the play counts and under their switch.
   const attempts=raceAttempts(stats,race,()=>({course:chosen.version,physics:chosen.physics,input:ui.device,
     assist:assist.on,tier:low?'low':'high',veteran:!!savedBest()}),looking)
@@ -244,7 +255,7 @@ function realtime(ctx,game,wardrobe){
     // The maker, or a test run from it. A course from a link is in the address.
     return {run,maker:!!courses?.current&&!linkedMap()}
   }
-  // G dances on whoever plays, and Left and Right switch the dance (dances.js).
+  // K dances on whoever plays, and Left and Right switch the dance (dances.js).
   // Its name shows a moment in the note at the foot of the screen.
   const dancing=dancer({actor:()=>game.actor,say:text=>ui.say(text,1800)})
   const actions={
@@ -285,6 +296,7 @@ function realtime(ctx,game,wardrobe){
     // Off leaves the room at once and lets go of all of it; on begins as
     // a new page would.
     toggleMultiplayer(){
+      if(solo)return
       online.set(!online.on)
       if(online.on)together(0)
       else apart()
@@ -328,22 +340,47 @@ function realtime(ctx,game,wardrobe){
     // T, a tap on the race's arrow or a click of the right stick turns the
     // view to the sphere the race leads to.
     face(){if(!state.paused)game.lens.face()},
-    // G: a dance, never in the menu or the course maker. The arrows switch
+    // K: a dance, never in the menu or the course maker. The arrows switch
     // it only while one plays (controls.js).
     dance(){if(!state.paused&&!courses?.holds)dancing.toggle()},
     get dancing(){return dancing.on},
     previousDance(){if(!state.paused)dancing.step(-1)},
     nextDance(){if(!state.paused)dancing.step(1)},
-    // R always goes back to the summit. During a run or on its results
-    // card that clears the race too, for a clean retry from the start.
-    // During a course a player made, its own start; in the maker, nothing.
+    crossCity(){
+      const {position,action,velocity}=game.motor
+      const edge=action.crossing
+      if(!edge||!game.roaming||!roams()||state.paused)return
+      trip={x:edge.x,z:edge.z,y:position.y,yaw:game.lens.yaw,pitch:game.lens.pitch,
+        speed:edge.velocity.clone(),soaring:action.soaring,t:0,calm:0,note:null}
+      trip.speed.y=velocity.y
+      ui.reset()
+    },
+    switchRace(){
+      if(state.paused||trip||courses?.current||courses?.holds||race.finished)return
+      if(game.roaming)this.mainCourse()
+      else {
+        heard()
+        if(race.state==='run')attempts?.restart()
+        freeStart=true
+        race.roam()
+        resume()
+        ui.say('Free roam',1600)
+      }
+    },
+    // R repeats the selected start, including a race after a missed gate.
+    // A course a player made has its own start. In the maker R does nothing.
     reset(){
       trip?.note?.()
       trip=null
       if(courses?.holds)return
       if(courses?.racing)courseAttempts?.restart()
       if(courses?.retry())return resume()
-      heard();attempts?.restart();stats?.reset();game.summit();resume()
+      heard();attempts?.restart();stats?.reset();game.summit()
+      if(freeStart){
+        race.roam()
+        if (practice) game.practice(demo)
+      }
+      resume()
     },
     // Make a course, from the pause menu (game/courses).
     maker(){making().then(c=>{if(!c)return;resume();c.make()})},
@@ -357,7 +394,8 @@ function realtime(ctx,game,wardrobe){
     mainCourse(){
       const away=!!courses?.current
       courses?.home()
-      if(away||race.roaming||race.finished||race.state==='idle')this.reset()
+      freeStart=false
+      if(away||game.roaming||race.finished||race.state==='idle')this.reset()
       if(away)race.retitle()
     },
     pickCourse(entry){
@@ -478,14 +516,28 @@ function realtime(ctx,game,wardrobe){
     w.note?.()
     ctx.cut?.()
     // Asked again as the city stands now: still free to go, and a place to stand.
-    const spot=free({holds:!!courses?.holds})&&landing(w.x,w.z,city())
+    let spot
+    if(w.speed){
+      // Cross over water too. Wait for solid tiles and clear the destination
+      // roof before restoring velocity. Never start inside an unloaded block.
+      const ready=!ctx.island||arrived(ctx.island.tiles,w)
+      if(ready&&city().within(w.x,w.z,0)){
+        const floor=city().ground(w.x,w.z)
+        const y=Math.max(w.y,(floor?.y??-19.2)+12)
+        if(city().clear(w.x,y,w.z))spot=[w.x,y,w.z]
+      }
+    }else spot=free({holds:!!courses?.holds})&&landing(w.x,w.z,city())
     if(!spot){
-      ui.say('Nowhere to stand there',2200)
+      ui.say(w.speed?'Crossing unavailable':'Nowhere to stand there',2200)
       refresh=true
       return
     }
     heard()
-    game.reset({position:spot,heading:Math.PI+w.yaw,view:{yaw:w.yaw,pitch:.32,zoom:6.1},start:game.t})
+    game.reset({position:spot,heading:Math.PI+w.yaw,view:{yaw:w.yaw,pitch:w.pitch??.32,zoom:6.1},start:game.t})
+    if(w.speed){
+      game.motor.velocity.copy(w.speed)
+      game.motor.action.soaring=w.soaring
+    }
     race.roam()
     sync()
   }
@@ -501,11 +553,14 @@ function realtime(ctx,game,wardrobe){
     actions.togglePause()
     if(state.paused)ui.menu.openPanel('play',at)
   }
-  const crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
-    live:()=>playing.count,city:mapName,cities})
-  ui.menu.offer(crowdPanel,'crowd')
-  const playing=livePill({open:()=>page('crowd')})
-  ui.menu.dock(playing.node)
+  let crowdPanel,playing
+  if(!solo){
+    crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
+      live:()=>playing.count,city:mapName,cities})
+    ui.menu.offer(crowdPanel,'crowd')
+    playing=livePill({open:()=>page('crowd')})
+    ui.menu.dock(playing.node)
+  }
   // The course raced now, which opens Map: the big map, the Course
   // Builder and every course, each city's own course (the way to the other
   // city; this one is the player's last), then the community's
@@ -558,6 +613,7 @@ function realtime(ctx,game,wardrobe){
   // A course's link pasted over this page's address: load it.
   addEventListener('hashchange',()=>{
     if(linkedMap())return location.reload()
+    if(solo)return
     // An invite's link pasted over this page's address: its room, here and
     // now in this city, else the other city loads with it.
     const asked=invited(location.hash,cities.map(c=>c.name))
@@ -606,7 +662,7 @@ function realtime(ctx,game,wardrobe){
   }
   function sync(){
     ui.sync({...state,sound:sound.on,music:sound.music,assist:assist.on,haptics:pulse.on,multiplayer:online.on,
-      boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
+      roaming:game.roaming,boundary:game.motor.action.boundary,quality:quality.mode,board:board.available})
     sound.update(game.listen())
     radio?.sync()
     if(__JELLY__)jelly?.sync(state.paused)
@@ -622,6 +678,24 @@ function realtime(ctx,game,wardrobe){
   })
   fit()
   sync()
+  // A practice chase should still be waiting when the player returns to
+  // the tab after the city has loaded. R replays it immediately.
+  let waiting=practice && game.roaming && ui.device!=='touch' && !gfx.coarse
+  let startPractice
+  if (waiting) {
+    const label=demo==='car'?'Getaway car':demo==='pair'?'Two robbers':'Street robbery'
+    const clear=ui.say(label+' · Click or move to start',3600000)
+    function begin(){
+      waiting=false
+      clear?.()
+      prev=lastStep=performance.now()
+      removeEventListener('pointerdown',begin)
+      removeEventListener('keydown',begin)
+    }
+    addEventListener('pointerdown',begin)
+    addEventListener('keydown',begin)
+    startPractice=begin
+  }
   function paint(now){
     if(lost)return
     const called=performance.now()
@@ -631,7 +705,7 @@ function realtime(ctx,game,wardrobe){
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
     // frames.
-    playing.show(!ui.hide)
+    if(playing)playing.show(!ui.hide)
     course.show(!ui.hide)
     radio?.show(!ui.hide)
     course.name(courses?.title)
@@ -639,6 +713,10 @@ function realtime(ctx,game,wardrobe){
     now=Math.max(now,prev)
     const elapsed=(now-prev)*.001
     prev=now
+    if (waiting) {
+      if (ui.device!=='gamepad') return
+      startPractice()
+    }
     if((state.paused||!elapsed)&&!refresh&&!resize)return
     // The way to a spot picked on the big map draws the frame, until there.
     if(trip&&courses?.holds){trip.note?.();trip=null}
@@ -678,7 +756,8 @@ function realtime(ctx,game,wardrobe){
       // The view follows by itself, when the player has asked it to.
       game.lens.assist=assist.on
       const input=ui.read()
-      if(!moved&&(input.x||input.y||input.jump||input.grip||input.dive)){
+      input.touchOnly=ui.device==='touch'
+      if(!moved&&(input.x||input.y||input.jump||input.grip||input.dive||input.shoot||input.boost||input.patrol||input.strike)){
         moved=true
         report?.stage('input')
       }
@@ -719,7 +798,9 @@ function realtime(ctx,game,wardrobe){
     if(!n&&!refresh&&!resize)return
     if(resize)fit()
     refresh=false
-    ui.sync({sound:sound.on,music:sound.music,boundary:game.motor.action.boundary})
+    ui.sync({sound:sound.on,music:sound.music,roaming:game.roaming,
+      boundary:game.motor.action.boundary,crossing:!!game.motor.action.crossing})
+    if(game.roaming)ui.menu.combat(game.encounter,ctx.camera)
     const drawing=perf.now()
     game.render(n*beat,ui.hide)
     frame.render=perf.now()-drawing
@@ -739,7 +820,7 @@ function realtime(ctx,game,wardrobe){
   const asked=params.get('crowd')
   let session=null
   function together(wait){
-    if(asked==='off'||lost||session)return
+    if(solo||asked==='off'||lost||session)return
     const mine=session={on:true,people:null}
     const wanted=()=>mine.on&&!lost
     setTimeout(()=>{
@@ -967,7 +1048,11 @@ async function start(){
   game.actor.wear(wardrobe.worn)
   game.web(wardrobe.web)
   ctx.shapes.length=0
-  if(!proof)game.summit()
+  if(!proof){
+    game.summit()
+    game.race.roam()
+    if (practice && !touch) game.practice(demo)
+  }
   report?.phase('draws')
   await ctx.step('programs')
   ctx.prime()
@@ -1020,9 +1105,9 @@ async function start(){
   if(lost)return
   started=true
   // The figures' shadows from fewer triangles, now that loading is over:
-  // in Manhattan, where the city's shade hides most of the difference, and
+  // in the island cities, where the city's shade hides most of the difference, and
   // never in a capture, which must draw the same every time.
-  if(!proof&&mapName==='manhattan')figureShadows.begin()
+  if(!proof&&island)figureShadows.begin()
   // From here a shadow bake is small enough to go to the card in one piece
   // again (render/portions.js).
   ctx.portions=false
@@ -1085,5 +1170,25 @@ function chime(bell,out,index,last){
     gain.gain.exponentialRampToValueAtTime(.0001,at+delay+length)
     tone.connect(gain).connect(out)
     tone.start(at+delay); tone.stop(at+delay+length+.05)
+  }
+}
+
+// A short pair of falling alarm pulses, panned towards the street.
+function alarm(audio,out,side){
+  const pan=audio.createStereoPanner()
+  pan.pan.value=Math.max(-1,Math.min(1,side))
+  pan.connect(out)
+  for (const delay of [0,.21]) {
+    const start=audio.currentTime+delay
+    const tone=audio.createOscillator(),gain=audio.createGain()
+    tone.type='triangle'
+    tone.frequency.setValueAtTime(960,start)
+    tone.frequency.exponentialRampToValueAtTime(575,start+.13)
+    gain.gain.setValueAtTime(0,start)
+    gain.gain.linearRampToValueAtTime(.22,start+.008)
+    gain.gain.exponentialRampToValueAtTime(.0001,start+.19)
+    tone.connect(gain).connect(pan)
+    tone.start(start)
+    tone.stop(start+.2)
   }
 }

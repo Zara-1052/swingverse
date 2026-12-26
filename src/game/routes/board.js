@@ -4,6 +4,7 @@
 // under the player's name; nothing about a player is sent before.
 import { course } from './chosen.js'
 import { check } from './names.js'
+import { solo } from '../multiplayer.js'
 
 const racerKey = 'swing-racer'
 const uuid = /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/
@@ -52,6 +53,8 @@ export function ownBest() {
 }
 
 async function call(path,body) {
+  // Use the same local records as a site without a leaderboard.
+  if (solo) return {status:204,data:null}
   const control = new AbortController()
   const timer = setTimeout(()=>control.abort(),15000)
   try {

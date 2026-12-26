@@ -1,5 +1,6 @@
 import { cities, mapName, chooseMap } from '../map.js'
 import { icon, head } from './input/ink.js'
+import { solo } from './multiplayer.js'
 
 // Multiplayer, the first button of the top-right row: two people, the word
 // and how many are playing right now, a red dot and the number. It asks the
@@ -227,6 +228,7 @@ body:has(>#open-full) .ink-live .chip {height:32px;padding:0 11px 0 10px}
 @media (max-width:599px) {
   body:not(:has(>#open-full)) .ink-controls .corner {left:calc(var(--left) + var(--gx) + var(--map) + 8px)}
   .ink-controls .corner>.ink-city.on {flex:0 1 auto;min-width:0}
+  .ink-controls.touch .ink-city .toggle .name[data-cbd] {max-width:110px}
 }
 .ink-city .toggle:focus-visible .chip {outline:2px solid #ef6161;outline-offset:3px}
 @media (hover:hover) {.ink-city .toggle:hover .chip {background:rgba(22,19,40,.92)}}
@@ -339,6 +341,7 @@ export function courseButton({open, current = mapName} = {}) {
     if (text === titled) return
     titled = text
     label.textContent = text
+    label.toggleAttribute('data-cbd',!title && here.name === 'melbourne')
     toggle.setAttribute('aria-label','Course: '+text+'. Open the map and the courses')
   }
   toggle.addEventListener('click',e=>{
@@ -377,11 +380,12 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     `<button type="button" class="build" data-act="make">${icon('brick')}<span>Course Builder</span></button></div>`+
     `<div class="courses" role="menu" aria-label="Courses"><h3>Main courses</h3>${cities.map(c=>
       `<button type="button" class="row" role="menuitemradio" data-city="${c.name}" aria-checked="false">`+
-      `<span class="rank">★</span><span class="what"><span class="name"></span><span class="by">Default</span></span>`+
+      `<span class="rank">★</span><span class="what"><span class="name"></span><span class="by">${c.course}</span></span>`+
       `<span class="done"></span></button>`).join('')}<div class="community"><h3>Community courses</h3><p class="note">Loading…</p></div></div>`
   node.innerHTML = head('map-title','Map')+body
   for (const c of cities) node.querySelector(`[data-city="${c.name}"] .name`).textContent = c.label
   const list = node.querySelector('.courses'), community = node.querySelector('.community')
+  if (solo) community.remove()
   let back = () => {}, close = () => {}, picker = null
 
   function open(panel, done, from = 'menu', shut = done) {
@@ -392,7 +396,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     const now = courses?.host.current() ?? null
     for (const row of list.querySelectorAll('[data-city]')) row.setAttribute('aria-checked',String(!now && row.dataset.city === here.name))
     panel.append(node)
-    if (courses) {
+    if (courses && !solo) {
       picker ??= courses.load().then(m=>m.picker(community,courses.host,()=>resume?.())).catch(()=>{ picker = null })
       picker.then(p=>{ if (node.isConnected && p) p.open() })
     }

@@ -36,7 +36,7 @@ layouts, a gamepad and the count of who is playing.
 a while on a software renderer, so a plain run saves one only of a failure. Set CHROME to override Chromium.`)
   process.exit(0)
 }
-const root=fileURLToPath(new URL('../out/capture',import.meta.url))
+const root=process.env.SWING_CAPTURE ? resolve(process.env.SWING_CAPTURE) : fileURLToPath(new URL('../out/capture',import.meta.url))
 assert(existsSync(join(root,'index.html')),'Run npm run capture first')
 const shots=fileURLToPath(new URL('../out/shots/race',import.meta.url))
 mkdirSync(shots,{recursive:true})
@@ -45,7 +45,8 @@ const executablePath=process.env.CHROME||(existsSync(cache)&&readdirSync(cache)
   .filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse()
   .map(n=>join(cache,n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync))||undefined
 const browser=await chromium.launch({executablePath,
-  args:['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
+  args:process.env.SWING_GPU==='metal' ? ['--enable-gpu','--use-angle=metal'] :
+    ['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
 const began=performance.now()
 const log=(...items)=>console.log(((performance.now()-began)/1000).toFixed(1)+'s',...items)
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css',
@@ -1087,7 +1088,7 @@ async function gamepad(){
   await press(A)
   assert.notEqual(await page.evaluate(()=>document.activeElement?.className),'ink-live on')
   await run()
-  await page.waitForFunction(()=>getComputedStyle(document.querySelector('.ink-live')).visibility==='hidden')
+  await stepsBack(page,'Gamepad results')
   await page.waitForTimeout(600)
   await card('.place.rank').waitFor()
   assert.equal(posts(calls,'/race/submit')[0].body.input,'gamepad')

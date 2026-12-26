@@ -50,7 +50,8 @@ export function world(ctx,motor) {
     if (floor?.s?.dynamic) return {y:floor.y,water:false,moving:true}
     if (floor) return {y:floor.y,water:false}
     if (waterAt?.(x,z)) return {y:WATER,water:true}
-    return y >= STREET ? {y:STREET,water:false} : null
+    const street=STREET+(motor.geo.elevation?.(x,z)??0)
+    return y >= street ? {y:street,water:false} : null
   }
 
   // Why an orb cannot hang there, or null: past the city's edges, too high,
