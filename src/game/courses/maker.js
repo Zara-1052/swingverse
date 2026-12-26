@@ -23,6 +23,7 @@ import { poise } from './poise.js'
 import { createLens } from '../camera.js'
 import { beat } from '../play.js'
 import { MOST, FEET } from './code.js'
+import { solo } from '../multiplayer.js'
 
 const glyph = path => '<svg aria-hidden="true" viewBox="0 0 24 24">'+path+'</svg>'
 export const glyphs = {
@@ -94,6 +95,7 @@ export function maker(host) {
   const view = get('.view'), note = get('.note'), sayNode = get('.say'), count = get('.count'), ask = get('.ask')
   const placeLabel = get('.place span'), stickNode = get('.stick'), knob = get('.stick i')
   const tools = {drop:get('.drop'),again:get('.again'),try:get('[data-act="try"]'),share:get('.share')}
+  tools.share.hidden = solo
   const lines = overlay(root)
   // Under everything else on the page: the controls stay over the marks.
   root.insertBefore(get('.lines'),get('.top'))

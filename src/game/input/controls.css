@@ -422,6 +422,7 @@ body:has(.ink-controls dialog[open])::after {
 .ink-controls .actions kbd {position:absolute;top:4px;right:4px;font-size:10px;padding:1px 3px;min-width:0}
 .ink-controls .actions .swatch {width:22px;height:22px;border-radius:50%;border:2px solid var(--ink);background:var(--sun)}
 /* Five, with no board to show: the last two share the second row. */
+.ink-controls .actions[data-n="4"] {grid-template-columns:repeat(2,minmax(0,1fr))}
 .ink-controls .actions[data-n="5"] button:last-child {grid-column:span 2}
 .ink-controls .actions.make {grid-template-columns:repeat(auto-fit,minmax(0,1fr));margin-top:8px}
 .ink-controls .actions.make button {height:42px;flex-direction:row;gap:8px}

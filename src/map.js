@@ -2,11 +2,12 @@
 // Manhattan, which is also what a browser that keeps nothing gets. The
 // address names it only in a link to a course a player made, whose city it
 // is (#c=..., game/courses/code.js), or in an invite to a room of a city
-// (#room=..., crowd/rooms.js). A capture build alone takes ?map= (its
-// tools and the film pick a city with it), and with ?proof and no map keeps
+// (#room=..., crowd/rooms.js). Captures and solo practice links take ?map=.
+// A capture with ?proof and no map keeps
 // Sunset City, the city its tools were made for. Changing city reloads the
 // page, so only one city is ever in memory.
 import { invited } from './crowd/rooms.js'
+import { solo } from './game/multiplayer.js'
 
 const key = 'swing-map'
 export const cities = [
@@ -23,14 +24,14 @@ export const linkedMap = (hash=fragment()) => ({m:'manhattan',s:'sunset'})[cours
 
 export function chosenMap(search=here(),hash=fragment()) {
   try {
-    const asked = capture() ? new URLSearchParams(search) : null
-    if (names.includes(asked?.get('map'))) return asked.get('map')
+    const asked = new URLSearchParams(search)
+    if ((capture() || solo && asked.has('encounter')) && names.includes(asked.get('map'))) return asked.get('map')
     if (linkedMap(hash)) return linkedMap(hash)
-    const room = invited(hash,names)
+    const room = !solo && invited(hash,names)
     if (room) return room.city
     const stored = typeof localStorage === 'undefined' ? null : localStorage.getItem(key)
     if (names.includes(stored)) return stored
-    return asked?.has('proof') ? 'sunset' : 'manhattan'
+    return capture() && asked.has('proof') ? 'sunset' : 'manhattan'
   } catch {
     return 'manhattan'
   }

@@ -43,7 +43,9 @@ An alarm and a flashing exclamation mark point out an occasional robbery in free
 * **Two robbers.** Occasionally a second runner takes off the other way. Stop them in either order. Each gets an arrow until you catch them.
 * **Getaway car.** Look for a red sedan on the bridge or a marked stretch of open road. Tap to web its wheels. One hit slows it down, the next brings it to a stop. Hold instead to hitch a ride. Ordinary traffic still works as before.
 
-To try an encounter right away, add `?encounter=runner`, `?encounter=pair` or `?encounter=car` to the URL. Click to start. R repeats the encounter.
+For a local singleplayer build, prepare the character and audio as described below and run `SOLO=on npm run dev -- --port 4183`. This keeps your best times in the browser and turns off multiplayer, online boards, course publishing and play reports.
+
+Try [one robber](http://127.0.0.1:4183/?map=sunset&encounter=runner), [two robbers](http://127.0.0.1:4183/?map=sunset&encounter=pair) or [the bridge chase](http://127.0.0.1:4183/?map=sunset&encounter=car) without waiting. Click to start, then aim the small white ring at the suspect. R restarts that encounter. Open [free roam](http://127.0.0.1:4183/) for the normal start.
 
 ### Shared moves
 

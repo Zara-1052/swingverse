@@ -25,6 +25,7 @@ import { leaderboard, player, named } from '../routes/board.js'
 import { time } from '../routes/hud.js'
 import { link } from '../routes/share.js'
 import { mapName, cityName } from '../../map.js'
+import { solo } from '../multiplayer.js'
 
 const BENCH = 'swing-course-bench-', PUBLISHED = 'swing-course-published'
 // How many published courses this browser remembers.
@@ -243,7 +244,7 @@ export function courses(host) {
   function arrived(hash) {
     const course = decode(fragment(hash))
     const id = /[#&]p=([^&]*)/.exec(hash)?.[1]
-    const listing = ID.test(id ?? '') ? {id,name:published()[nameOf(course?.code ?? '')]?.name} : null
+    const listing = !solo && ID.test(id ?? '') ? {id,name:published()[nameOf(course?.code ?? '')]?.name} : null
     // A published course's name, for the course list's pill, from the list.
     if (listing && !listing.name) list().then(got=>{
       const found = got.courses?.find(c=>c.id === listing.id)

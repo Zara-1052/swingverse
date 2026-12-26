@@ -11,7 +11,8 @@ import { headersFile, uploadable } from './worker/files.js'
 // HTML and need absolute URLs, so the page head is written for one address:
 // change `origin` in a fork.
 const site={
-  origin:'https://swingverse.app',
+  origin:process.env.SOLO==='on' && process.env.SITE_ORIGIN
+    ? new URL(process.env.SITE_ORIGIN).origin : 'https://swingverse.app',
   title:'swingverse',
   description:'Swing between towers through a painted city at sunset. Free in your browser: explore, or race the clock.',
   image:'share/card.jpg',
@@ -223,7 +224,8 @@ export default defineConfig(({command,mode})=>{
   const target=outputs[mode]
   // The capture build adds a deterministic ?proof clock for replays and tests.
   const capture=target==='capture'
-  const signup=process.env.SIGNUP==='on'
+  const solo=process.env.SOLO==='on'
+  const signup=process.env.SIGNUP==='on'&&!solo
   if(!existsSync('out/pack.bin'))throw Error('Run npm run pack to prepare the scene.')
   // The city's sheet and the score, a file to a phrase.
   const audio=['crossings',...Array.from({length:phrases},(_,n)=>'rooftops-'+n)]
@@ -252,10 +254,11 @@ export default defineConfig(({command,mode})=>{
     publicDir:false,
     define:{
       __SCENE_PARTS__:JSON.stringify(parts),__PEOPLE__:JSON.stringify(people),__CAPTURE__:capture,__EDGE__:!capture,
+      __SOLO__:solo,
       // Where the game lives and what it is called, for the race's share card.
       __SITE__:JSON.stringify({origin:site.origin,title:site.title}),
       // Origin allowed to report play counts, e.g. https://example.com. Empty disables it.
-      __PLAY_ORIGIN__:JSON.stringify(mode==='edge'?process.env.PLAY_ORIGIN||'':''),
+      __PLAY_ORIGIN__:JSON.stringify(!solo&&mode==='edge'?process.env.PLAY_ORIGIN||'':''),
       // Which release a page was, in its note that it is alive.
       __RELEASE__:JSON.stringify(release()),
       // Get Updates, the email form in the pause menu and on the results card,

@@ -10,7 +10,7 @@ import {outfitPanel} from './game/input/outfits.js'
 import {createSound} from './sound.js'
 import {cameraAssist} from './game/input/assist.js'
 import {lookSettings} from './game/input/sense.js'
-import {multiplayer} from './game/multiplayer.js'
+import {multiplayer,solo} from './game/multiplayer.js'
 import {haptics} from './game/input/haptics.js'
 import {study} from './study.js'
 import {playStats} from './game/stats.js'
@@ -67,7 +67,7 @@ const online=multiplayer()
 // A friend's room, from an invite's link (#room=manhattan-2, crowd/rooms.js),
 // joined when the crowd is: the link leaves the address at once, so a
 // reload or a link copied from here is the page's own.
-let invite=invited(location.hash,cities.map(c=>c.name))
+let invite=solo?null:invited(location.hash,cities.map(c=>c.name))
 if(invite?.city!==mapName)invite=null
 if(invite)history.replaceState(history.state,'',location.pathname+location.search)
 // Whether a page in this tab lost its graphics, or died, with the crowd on
@@ -204,6 +204,7 @@ function join(who){
 // The fastest finish this browser knows of: its own best splits, or its
 // best on the boards, in hundredths.
 function fastest(){
+  if(solo)return savedBest()?.at(-1)??null
   const times=[savedBest()?.at(-1),ownBest()].filter(t=>t>0)
   return times.length?Math.min(...times):null
 }
@@ -294,6 +295,7 @@ function realtime(ctx,game,wardrobe){
     // Off leaves the room at once and lets go of all of it; on begins as
     // a new page would.
     toggleMultiplayer(){
+      if(solo)return
       online.set(!online.on)
       if(online.on)together(0)
       else apart()
@@ -550,11 +552,14 @@ function realtime(ctx,game,wardrobe){
     actions.togglePause()
     if(state.paused)ui.menu.openPanel('play',at)
   }
-  const crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
-    live:()=>playing.count,city:mapName,cities})
-  ui.menu.offer(crowdPanel,'crowd')
-  const playing=livePill({open:()=>page('crowd')})
-  ui.menu.dock(playing.node)
+  let crowdPanel,playing
+  if(!solo){
+    crowdPanel=multiplayerPanel({online,toggle:()=>actions.toggleMultiplayer(),people:()=>people,
+      live:()=>playing.count,city:mapName,cities})
+    ui.menu.offer(crowdPanel,'crowd')
+    playing=livePill({open:()=>page('crowd')})
+    ui.menu.dock(playing.node)
+  }
   // The course raced now, which opens Map: the big map, the Course
   // Builder and every course, each city's own course (the way to the other
   // city; this one is the player's last), then the community's
@@ -607,6 +612,7 @@ function realtime(ctx,game,wardrobe){
   // A course's link pasted over this page's address: load it.
   addEventListener('hashchange',()=>{
     if(linkedMap())return location.reload()
+    if(solo)return
     // An invite's link pasted over this page's address: its room, here and
     // now in this city, else the other city loads with it.
     const asked=invited(location.hash,cities.map(c=>c.name))
@@ -698,7 +704,7 @@ function realtime(ctx,game,wardrobe){
     // The row and the radio show in play (paused, the menu has them), and
     // are asked here, before a paused frame returns, for a pause draws no
     // frames.
-    playing.show(!ui.hide)
+    if(playing)playing.show(!ui.hide)
     course.show(!ui.hide)
     radio?.show(!ui.hide)
     course.name(courses?.title)
@@ -813,7 +819,7 @@ function realtime(ctx,game,wardrobe){
   const asked=params.get('crowd')
   let session=null
   function together(wait){
-    if(asked==='off'||lost||session)return
+    if(solo||asked==='off'||lost||session)return
     const mine=session={on:true,people:null}
     const wanted=()=>mine.on&&!lost
     setTimeout(()=>{

@@ -3,6 +3,9 @@
 // player, nothing of the crowd is fetched, made or joined.
 const key = 'swing-multiplayer'
 
+// A solo build never touches the browser's multiplayer preference.
+export const solo = typeof __SOLO__ !== 'undefined' && __SOLO__
+
 // The kinds of device where it starts off until turned on: none. One word
 // here starts them off, e.g. ['iphone'].
 export const OFF_AT_FIRST = []
@@ -17,6 +20,7 @@ export function kind(nav = globalThis.navigator) {
 }
 
 export function multiplayer({storage = () => localStorage, device = kind(), first = OFF_AT_FIRST} = {}) {
+  if (solo) return {on:false}
   let on = !first.includes(device)
   try {
     const kept = storage().getItem(key)

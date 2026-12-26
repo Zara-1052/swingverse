@@ -5,6 +5,7 @@
 // and gamepad.js bind them.
 import { head } from './ink.js'
 import { SLOWEST, FASTEST, STEP } from './sense.js'
+import { solo } from '../multiplayer.js'
 
 // [what it does, ...keys]. A key is a <kbd>; words (a gesture) are plain.
 export const GUIDE = {
@@ -27,7 +28,7 @@ export const GUIDE = {
     ['Zoom', 'Mouse wheel'],
     ['Face the checkpoint', 'F', 'T'],
     ['Big map', 'N'],
-    ['Leaderboard', 'Tab'],
+    ...solo ? [] : [['Leaderboard', 'Tab']],
     ['Restart', 'R', 'V'],
     ['Radio on or off', 'M'],
     ['Radio tuner', 'U'],

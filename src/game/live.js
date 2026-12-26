@@ -1,5 +1,6 @@
 import { cities, mapName, chooseMap } from '../map.js'
 import { icon, head } from './input/ink.js'
+import { solo } from './multiplayer.js'
 
 // Multiplayer, the first button of the top-right row: two people, the word
 // and how many are playing right now, a red dot and the number. It asks the
@@ -382,6 +383,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
   node.innerHTML = head('map-title','Map')+body
   for (const c of cities) node.querySelector(`[data-city="${c.name}"] .name`).textContent = c.label
   const list = node.querySelector('.courses'), community = node.querySelector('.community')
+  if (solo) community.remove()
   let back = () => {}, close = () => {}, picker = null
 
   function open(panel, done, from = 'menu', shut = done) {
@@ -392,7 +394,7 @@ export function mapPanel({courses, look, resume, current = mapName, choose = cho
     const now = courses?.host.current() ?? null
     for (const row of list.querySelectorAll('[data-city]')) row.setAttribute('aria-checked',String(!now && row.dataset.city === here.name))
     panel.append(node)
-    if (courses) {
+    if (courses && !solo) {
       picker ??= courses.load().then(m=>m.picker(community,courses.host,()=>resume?.())).catch(()=>{ picker = null })
       picker.then(p=>{ if (node.isConnected && p) p.open() })
     }
