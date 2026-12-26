@@ -516,5 +516,5 @@ export function geometry(ctx,initialPosition) {
   }
 
   update(0,initialPosition)
-  return {update,query,top,grade,bottom,overlap,sweep,cast,occluded,present:s=>!s.dynamic || moving.includes(s)}
+  return {update,query,top,grade,bottom,overlap,sweep,cast,occluded,elevation:ctx.elevation,present:s=>!s.dynamic || moving.includes(s)}
 }

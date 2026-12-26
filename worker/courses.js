@@ -6,13 +6,14 @@
 import * as loop from '../src/game/routes/course.js'
 import * as island from '../src/game/routes/manhattan.js'
 import * as harbour from '../src/game/routes/hongkong.js'
+import * as melbourne from '../src/melbourne/course.js'
 import {decode} from '../src/game/courses/code.js'
 import {floors} from '../src/game/courses/course.js'
 import {idOf} from '../src/game/courses/net.js'
 
 export {loop}
-export const courses=new Map([[loop.version,loop],[island.version,island],[harbour.version,harbour]])
-export const cities=new Map([['sunset',loop],['manhattan',island],['hongkong',harbour]])
+export const cities=new Map([['sunset',loop],['manhattan',island],['hongkong',harbour],['melbourne',melbourne]])
+export const courses=new Map([...cities.values()].map(course=>[course.version,course]))
 export const cityOf=course=>[...cities].find(([,c])=>c===course)?.[0]
 // The key to answer a request for an unknown one with: the newer key of the
 // same course when there is one (a page older than the Worker, which then

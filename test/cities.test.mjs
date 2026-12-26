@@ -1,4 +1,4 @@
-// Two cities: which one a page builds, the title card that names it, the
+// Cities: which one a page builds, the title card that names it, the
 // share text and link that carry it, and the other city's board.
 import test from 'node:test'
 import assert from 'node:assert/strict'
@@ -69,7 +69,8 @@ test('cities: only a capture build picks a city from the address',()=>{
 })
 
 test('cities: names, in sentence case, and a reload with no city in the address',()=>{
-  assert.deepEqual(map.cities.map(c=>c.label),['Manhattan','Hong Kong','Sunset City'])
+  assert.deepEqual(map.cities.map(c=>c.label),['Manhattan','Hong Kong','Sunset City','Melbourne CBD'])
+  assert.equal(map.cityName('melbourne'),'Melbourne CBD')
   assert.equal(map.cityName('sunset'),'Sunset City')
   assert.equal(map.cityName('manhattan'),'Manhattan')
   assert.equal(map.cityName('hongkong'),'Hong Kong')
@@ -142,4 +143,18 @@ test('board: a Manhattan page reads and posts to its own board, under its own ke
     assert.equal(board.status,'on')
     assert.deepEqual(asked,['/race/board?route='+island.version])
   }finally{choose(loop)}
+})
+
+test('Melbourne course links override the last city without changing the default',async()=>{
+  const {encode,decode}=await import('../src/game/courses/code.js')
+  const city='melbourne'
+  const code=encode({city,start:{x:0,y:35,z:175},orbs:[{x:0,y:24,z:80}]})
+  assert.equal(decode(code).city,city)
+  assert.equal(map.cityName(city),'Melbourne CBD')
+  stored.clear()
+  assert.equal(map.chosenMap('','#c='+code),city)
+  assert.equal(map.chosenMap('',''),'manhattan')
+  map.remember(city)
+  assert.equal(map.chosenMap('',''),city)
+  stored.clear()
 })

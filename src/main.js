@@ -97,7 +97,8 @@ const early=island&&earlyMode(params.get('early'),proof)
 // early, the island's workers start as soon as it has come, to be ready for
 // its build.
 const islandModule=island?import('./island/index.js').then(m=>{if(early)m.hire(low);return m}):null
-const builder=island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
+const builder=mapName==='melbourne' ? import('./melbourne/index.js').then(m=>m.city) :
+  island?islandModule.then(m=>m.island):import('./world.js').then(m=>m.city)
 
 function progress(value){
   const v=Math.max(Number(dial.getAttribute('aria-valuenow')),Math.round(value*100))
@@ -1106,7 +1107,7 @@ async function start(){
   // The figures' shadows from fewer triangles, now that loading is over:
   // in the island cities, where the city's shade hides most of the difference, and
   // never in a capture, which must draw the same every time.
-  if(!proof&&mapName!=='sunset')figureShadows.begin()
+  if(!proof&&island)figureShadows.begin()
   // From here a shadow bake is small enough to go to the card in one piece
   // again (render/portions.js).
   ctx.portions=false

@@ -19,7 +19,12 @@ import { perf } from '../../perf.js'
 const { paper, ink, cool, ground, river, arrow, roofs } = colours
 const sun = '#ffbd75', green = '#3b5e55', deck = '#8d84ad', rail = '#6f6390'
 // The names, one module for each city, fetched when its map first opens.
-const lists = { manhattan:()=>import('./places/manhattan.js'), hongkong:()=>import('./places/hongkong.js'), sunset:()=>import('./places/sunset.js') }
+const lists = {
+  melbourne:()=>import('./places/melbourne.js'),
+  manhattan:()=>import('./places/manhattan.js'),
+  hongkong:()=>import('./places/hongkong.js'),
+  sunset:()=>import('./places/sunset.js')
+}
 // Pixels of plan the city gets at most, and on the low graphics tier; the closest view.
 const PLAN = 2.4e6, PLAN_LOW = 1.2e6, CLOSEST = 2
 // The buildings drawn as outlines at most.
