@@ -35,7 +35,8 @@ const cache=join(homedir(),'.cache/ms-playwright')
 const executablePath=process.env.CHROME||(existsSync(cache)&&readdirSync(cache)
   .filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse()
   .map(n=>join(cache,n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(f=>existsSync(f)))||undefined
-const args=['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']
+const args=process.env.SWING_GPU==='metal' ? ['--enable-gpu','--use-angle=metal'] :
+  ['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']
 const browser=await chromium.launch({executablePath,args})
 const start=performance.now()
 try{

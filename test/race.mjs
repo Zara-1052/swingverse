@@ -8,7 +8,7 @@
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { extname, join, resolve } from 'node:path'
+import { basename, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { chromium } from 'playwright-core'
@@ -36,16 +36,17 @@ layouts, a gamepad and the count of who is playing.
 a while on a software renderer, so a plain run saves one only of a failure. Set CHROME to override Chromium.`)
   process.exit(0)
 }
-const root=fileURLToPath(new URL('../out/capture',import.meta.url))
+const root=process.env.SWING_CAPTURE ? resolve(process.env.SWING_CAPTURE) : fileURLToPath(new URL('../out/capture',import.meta.url))
 assert(existsSync(join(root,'index.html')),'Run npm run capture first')
-const shots=fileURLToPath(new URL('../out/shots/race',import.meta.url))
+const shots=process.env.SWING_CAPTURE ? resolve('out/shots/race-'+basename(root)) : fileURLToPath(new URL('../out/shots/race',import.meta.url))
 mkdirSync(shots,{recursive:true})
 const cache=join(homedir(),'.cache/ms-playwright')
 const executablePath=process.env.CHROME||(existsSync(cache)&&readdirSync(cache)
   .filter(n=>n.startsWith('chromium_headless_shell-')).sort().reverse()
   .map(n=>join(cache,n,'chrome-headless-shell-linux64/chrome-headless-shell')).find(existsSync))||undefined
 const browser=await chromium.launch({executablePath,
-  args:['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
+  args:process.env.SWING_GPU==='metal' ? ['--enable-gpu','--use-angle=metal'] :
+    ['--use-angle=swiftshader','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--enable-webgl']})
 const began=performance.now()
 const log=(...items)=>console.log(((performance.now()-began)/1000).toFixed(1)+'s',...items)
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css',

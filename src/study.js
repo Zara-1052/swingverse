@@ -36,6 +36,7 @@ export function study(ctx,game){
     if(reset){
       grip=jump=false
       game.reset(frame)
+      if(frame.roam)game.race.roam()
     }
     // Move the body without restarting the scene, to test a race ring by ring.
     if(warp){
@@ -58,6 +59,7 @@ export function study(ctx,game){
     if(!frame.blind)game.render(n*beat,frame.hide??true)
     const {mode,move,anchor,age,hand,impact,tension,wall}=motor.action
     return {t:game.t,position:motor.position.toArray(),v:motor.velocity.toArray(),
+      soaring:motor.action.soaring,crawling:motor.action.crawling,webShot:game.encounter.shot.state,
       heading:motor.yaw,mode,move,anchor:anchor?.toArray(),age,hand,impact,tension,wall:wall?.toArray(),
       eye:game.actor.eyes.toArray(),camera:camera.position.toArray(),yaw:lens.yaw,pitch:lens.pitch,
       rise:lens.rise,arm:lens.arm,fov:camera.fov,frame:renderer.info.render.frame,

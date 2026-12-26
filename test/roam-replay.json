@@ -1,0 +1,14 @@
+[
+  {"reset":true,"roam":true,"position":[-1.5,0,13.5],"view":{"yaw":0,"pitch":0.1},"steps":2},
+  {"input":{"boost":true}},
+  {"input":{"y":1,"run":true},"steps":75},
+  {"input":{"soar":true}},
+  {"input":{"x":0.45},"steps":27},
+  {"input":{"soar":true}},
+  {"input":{"patrol":true},"steps":1},
+  {"input":{"shootDown":true,"shoot":true}},
+  {"input":{"shoot":true},"steps":6},
+  {"input":{"strike":true,"shoot":true}},
+  {"input":{"shoot":true},"steps":8},
+  {"input":{"grip":true,"y":1,"run":true},"steps":32}
+]
